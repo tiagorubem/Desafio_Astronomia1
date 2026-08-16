@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desafio de Astronomia</title><style>
+:root{--n:#191970;--r:#8B0000;--g:#e7c56a}*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#080817,#191970);color:white;font:17px Segoe UI,Arial;min-height:100vh}main{max-width:900px;margin:auto;padding:50px 22px}.card{background:#fff;color:#15151f;border-radius:22px;padding:28px;box-shadow:0 15px 45px #0005}h1{font-size:clamp(42px,8vw,75px);line-height:.95}h2{font-size:34px}.gold{color:var(--g)}button{display:block;width:100%;padding:14px;margin:9px 0;border:0;border-radius:12px;background:var(--n);color:#fff;font-size:16px;font-weight:700;cursor:pointer}button.primary{background:var(--r)}button.sel{outline:4px solid var(--g)}input{width:100%;padding:14px;border-radius:10px;border:2px solid #ddd;font-size:17px}.bar{height:8px;background:#ffffff25;border-radius:9px;margin:18px 0}.fill{height:100%;background:var(--r);border-radius:9px}.center{text-align:center}.small{font-size:13px;color:#bfc1da}#qr{background:white;padding:12px;border-radius:15px;display:inline-block;margin:15px}.ok{padding:15px;background:#e8f5eb;color:#164f2c;border-radius:12px}
+</style></head><body><main id="app"></main>
+<script>
+const QR_URL="https://script.google.com/macros/s/AKfycbxMM8F09Ad6HIR-Ot-XBloM6a2P6a4MX3QyxxR3S9_cjsN18qeVMsNA73FYn2Hxtr7yGQ/exec";
+const questions=[["Qual corpo celeste é o principal responsável pelas marés?", ["Marte", "Lua", "Vênus", "Júpiter"], "Lua"], ["Em um eclipse solar, qual é a ordem correta?", ["Sol → Terra → Lua", "Terra → Sol → Lua", "Sol → Lua → Terra", "Lua → Terra → Sol"], "Sol → Lua → Terra"], ["Qual é a velocidade aproximada da luz no vácuo?", ["30.000 km/s", "300.000 km/s", "3.000 km/s", "3.000.000 km/s"], "300.000 km/s"], ["Qual é a ordem correta dos planetas a partir do Sol?", ["Mercúrio, Vênus, Terra, Marte...", "Vênus, Mercúrio, Terra, Marte...", "Terra, Vênus, Mercúrio, Marte...", "Mercúrio, Terra, Vênus, Marte..."], "Mercúrio, Vênus, Terra, Marte..."], ["Qual alternativa diferencia corretamente estrela e planeta?", ["Planetas têm luz própria.", "Estrelas refletem a luz dos planetas.", "Estrelas produzem luz própria; planetas não.", "Não existe diferença."], "Estrelas produzem luz própria; planetas não."], ["Qual destas é uma constelação?", ["Via Láctea", "Órion", "Lua", "Sol"], "Órion"], ["Qual é a galáxia onde está o Sistema Solar?", ["Andrômeda", "Via Láctea", "Sombrero", "Triângulo"], "Via Láctea"], ["Qual planeta é conhecido como estrela da manhã/vespertina?", ["Marte", "Vênus", "Saturno", "Mercúrio"], "Vênus"], ["O que é o zênite?", ["Ponto abaixo do observador", "O horizonte", "Ponto diretamente acima da cabeça", "Centro da Terra"], "Ponto diretamente acima da cabeça"], ["O que é uma estrela cadente?", ["Uma estrela que caiu", "Um planeta brilhando", "Um meteoro", "Um satélite natural"], "Um meteoro"]];
+let step=0,answers=Array(questions.length).fill(null);
+const app=document.getElementById("app");
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function start(){step=1;render()}
+function render(){
+ if(step===0){app.innerHTML=`<div class="center"><div class="gold">🌌 DESAFIO DE ASTRONOMIA</div><h1>10 perguntas<br>sobre o céu</h1><p>Leia o QR Code com o celular para abrir esta prova.</p><div id="qr"></div><p class="small">Depois de 15 provas, o responsável recebe automaticamente um arquivo com as provas.</p><button class="primary" onclick="start()">COMEÇAR →</button></div>`;makeQR();return}
+ if(step<=questions.length){let i=step-1,q=questions[i];app.innerHTML=`<div class="gold">QUESTÃO ${step} DE 10</div><div class="bar"><div class="fill" style="width:${step*10}%"></div></div><div class="card"><h2>${esc(q[0])}</h2>${q[1].map((o,k)=>`<button class="${answers[i]===k?'sel':''}" onclick="choose(${k})">${esc(o)}</button>`).join("")}<button class="primary" onclick="nextQ()"> ${step===10?"FINALIZAR":"PRÓXIMA"} →</button></div>`;return}
+ result()
+}
+function choose(k){answers[step-1]=k;render()}
+function nextQ(){if(answers[step-1]===null){alert("Escolha uma alternativa.");return}step++;render()}
+function result(){
+ const name=prompt("Digite seu nome completo:");
+ if(!name){location.reload();return}
+ let score=answers.reduce((s,a,i)=>s+(questions[i][1][a]===questions[i][2]?1:0),0);
+ app.innerHTML=`<div class="center"><div class="gold">RESULTADO</div><h1>${score}/10</h1><div class="card"><h2>Obrigado, ${esc(name)}!</h2><p>Sua prova foi registrada.</p><div id="status" class="ok">Enviando...</div></div></div>`;
+ send(name,score)
+}
+async function send(name,score){
+ const data={name,score,total:10,answers:answers.map((a,i)=>({question:questions[i][0],selected:questions[i][1][a],correct:questions[i][2]}))};
+ const s=document.getElementById("status");
+ if(QR_URL.includes("COLE_A_URL")){s.textContent="⚠️ O endereço do servidor ainda não foi configurado.";return}
+ try{await fetch(QR_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});s.textContent="✅ Prova enviada com sucesso!"}catch(e){s.textContent="⚠️ Não foi possível confirmar o envio."}
+}
+function makeQR(){
+ if(QR_URL.includes("COLE_A_URL")){document.getElementById("qr").innerHTML='<div style="color:#111;padding:40px">Configure a URL para gerar o QR Code.</div>';return}
+ let s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";s.onload=()=>new QRCode(document.getElementById("qr"),{text:QR_URL,width:230,height:230});document.head.appendChild(s)
+}
+render()
+</script></body></html>
